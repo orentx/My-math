@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Rumus Pintar</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; padding: 20px; color: #333; }
+        .container { max-width: 500px; margin: auto; }
+        
+        /* Bar Pencarian */
+        #searchBar {
+            width: 100%; padding: 15px; border-radius: 25px;
+            border: 1px solid #ddd; margin-bottom: 20px; box-sizing: border-box;
+            outline: none; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* Daftar Rumus */
+        .kartu-rumus {
+            background: white; padding: 15px; border-radius: 12px;
+            border-left: 5px solid #23d3d3;
+            margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .kartu-rumus h4 { margin: 0; color: #2c3e50; }
+        .kartu-rumus p { margin: 5px 0 0; font-size: 13px; color: #7f8c8d; }
+        
+        .btn-buka { background: #28a745; color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        
+        /* Bagian Histori */
+        .histori-section {
+            margin-top: 30px; background: #fff; padding: 15px; border-radius: 12px; 
+            border: 1px solid #e0e0e0; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .histori-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .item-histori {
+            font-size: 14px; border-bottom: 1px solid #eee; padding: 10px 0; 
+            display: flex; justify-content: space-between;
+        }
+        .btn-hapus-histori { background: #ff4757; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 12px; }
+        
+        /* Modal */
+        .modal {
+            display: none; position: fixed; z-index: 10; left: 0; top: 0;
+            width: 100%; height: 100%; background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(3px);
+        }
+        .modal-content {
+            background-color: white; margin: 15% auto; padding: 25px;
+            border-radius: 15px; width: 85%; max-width: 400px; text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
+        .btn-hitung { background: #007bff; color: white; border: none; width: 100%; padding: 12px; border-radius: 8px; margin-top: 10px; font-weight: bold; cursor: pointer; }
+        .btn-tutup { background: #6c757d; color: white; border: none; margin-top: 15px; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+        #hasilHitung { color: #007bff; margin: 15px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Kamus & Kalkulator 📐</h2>
+    <input type="text" id="searchBar" placeholder="Cari rumus (misal: Luas, Volume)..." onkeyup="cariRumus()">
+    
+    <div id="daftarRumus"></div>
+
+    <div class="histori-section">
+        <div class="histori-header">
+            <h3 style="margin:0">Riwayat 🕒</h3>
+            <button class="btn-hapus-histori" onclick="hapusHistori()">Hapus Semua</button>
+        </div>
+        <div id="listHistori"></div>
+    </div>
+</div>
+
+<div id="modalKalkulator" class="modal">
+    <div class="modal-content">
+        <h3 id="judulRumus">Judul</h3>
+        <p id="teksRumus" style="color: #666; font-style: italic;"></p>
+        <div id="inputArea"></div>
+        <button class="btn-hitung" onclick="prosesHitung()">Hitung Hasil</button>
+        <h2 id="hasilHitung">Hasil: -</h2>
+        <button class="btn-tutup" onclick="tutupModal()">Tutup</button>
+    </div>
+</div>
+
+<script>
+    const kumpulanRumus = [
+        { id: 0, nama: "Luas Persegi", kategori: "Datar", rumus: "s x s", variabel: ["Sisi"] },
+        { id: 1, nama: "Luas Lingkaran", kategori: "Datar", rumus: "π x r²", variabel: ["Jari-jari"] },
+        { id: 2, nama: "Volume Tabung", kategori: "Ruang", rumus: "π x r² x t", variabel: ["Jari-jari", "Tinggi"] },
+        { id: 3, nama: "Luas Segitiga", kategori: "Datar", rumus: "0.5 x a x t", variabel: ["Alas", "Tinggi"] },
+        { id: 4, nama: "Luas Permukaan Balok", kategori: "Ruang", rumus: "2 x (pl + pt + lt)", variabel: ["Panjang", "Lebar", "Tinggi"] },
+        { id: 5, nama: "Volume Balok", kategori: "Ruang", rumus: "p x l x t", variabel: ["Panjang", "Lebar", "Tinggi"]},
+        { id: 6, nama: "Keliling Persegi", kategori: "Datar", rumus: "4 x s", variabel: ["Sisi"] },
+        { id: 7, nama: "Keliling Lingkaran", kategori: "Datar", rumus: "2 x π x r", variabel: ["Jari-jari"] },
+        { id: 8, nama: "Volume Kubus", kategori: "Ruang", rumus: "s³", variabel: ["Sisi"] },
+        { id: 9, nama: "Luas Permukaan Kubus", kategori: "Ruang", rumus: "6 x s²", variabel: ["Sisi"] },
+        { id: 10, nama: "Luas Jajar Genjang", kategori: "Datar", rumus: "a x t", variabel: ["Alas", "Tinggi"] },
+        { id: 11, nama: "Luas Trapesium", kategori: "Datar", rumus: "0.5 x (a+b) x t", variabel: ["Sisi Atas (a)", "Sisi Bawah (b)", "Tinggi"] },
+        { id: 12, nama: "Luas Layang-layang", kategori: "Datar", rumus: "0.5 x d1 x d2", variabel: ["Diagonal 1", "Diagonal 2"] },
+        { id: 13, nama: "Luas Belah Ketupat", kategori: "Datar", rumus: "0.5 x d1 x d2", variabel: ["Diagonal 1", "Diagonal 2"] },
+        { id: 14, nama: "Volume Kerucut", kategori: "Ruang", rumus: "1/3 x π x r² x t", variabel: ["Jari-jari", "Tinggi"] },
+        { id: 15, nama: "Luas Permukaan Kerucut", kategori: "Ruang", rumus: "π x r x (r + s)", variabel: ["Jari-jari", "Garis Pelukis (s)"] },
+        { id: 16, nama: "Volume Bola", kategori: "Ruang", rumus: "4/3 x π x r³", variabel: ["Jari-jari"] },
+        { id: 17, nama: "Luas Permukaan Bola", kategori: "Ruang", rumus: "4 x π x r²", variabel: ["Jari-jari"] },
+        { id: 18, nama: "Volume Prisma Segitiga", kategori: "Ruang", rumus: "Luas Alas x t", variabel: ["Alas Segitiga", "Tinggi Segitiga", "Tinggi Prisma"] },
+        { id: 19, nama: "Volume Limas Segiempat", kategori: "Ruang", rumus: "1/3 x s² x t", variabel: ["Sisi Alas", "Tinggi Limas"] },
+        { id: 20, nama: "Keliling Persegi Panjang", kategori: "Datar", rumus: "2 x (p + l)", variabel: ["Panjang", "Lebar"] }
+    ];
+
+    let rumusAktif = null;
+    
+    // PERBAIKAN: Fungsi ini sekarang berjalan karena ID 'listHistori' sudah ada di HTML
+    function tampilkanHistori() {
+        const listHistori = document.getElementById("listHistori");
+        const dataHistori = JSON.parse(localStorage.getItem("riwayatKalkulator")) || [];
+        
+        if (dataHistori.length === 0) {
+            listHistori.innerHTML = '<p style="color: #888; text-align:center;">Belum ada riwayat.</p>';
+            return;
+        }
+
+        listHistori.innerHTML = dataHistori.map(h => `
+            <div class="item-histori">
+                <span><strong>${h.nama}</strong>: <span style="color:#007bff">${h.hasil}</span></span>
+                <small style="color: #aaa;">${h.waktu}</small>
+            </div>
+        `).join("");
+    }
+    
+    function simpanKeHistori(nama, hasil) {
+        let dataHistori = JSON.parse(localStorage.getItem("riwayatKalkulator")) || [];
+        const waktuSekarang = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        
+        dataHistori.unshift({ nama, hasil, waktu: waktuSekarang });
+        dataHistori = dataHistori.slice(0, 5); // Hanya simpan 5 terakhir
+        
+        localStorage.setItem("riwayatKalkulator", JSON.stringify(dataHistori));
+        tampilkanHistori();
+    }
+
+    function hapusHistori() {
+        if(confirm("Hapus semua riwayat?")) {
+            localStorage.removeItem("riwayatKalkulator");
+            tampilkanHistori();
+        }
+    }
+
+    function tampilkanRumus(data) {
+        const wadah = document.getElementById("daftarRumus");
+        wadah.innerHTML = "";
+        data.forEach(item => {
+            wadah.innerHTML += `
+                <div class="kartu-rumus">
+                    <div>
+                        <h4>${item.nama}</h4>
+                        <p>${item.rumus}</p>
+                    </div>
+                    <button class="btn-buka" onclick="bukaKalkulator(${item.id})">Buka</button>
+                </div>`;
+        });
+    }
+
+    function bukaKalkulator(id) {
+        rumusAktif = kumpulanRumus.find(r => r.id === id);
+        document.getElementById("judulRumus").innerText = rumusAktif.nama;
+        document.getElementById("teksRumus").innerText = "Rumus: " + rumusAktif.rumus;
+        document.getElementById("hasilHitung").innerText = "Hasil: -";
+        
+        const area = document.getElementById("inputArea");
+        area.innerHTML = "";
+        rumusAktif.variabel.forEach((v, index) => {
+            area.innerHTML += `<input type="number" id="val${index}" placeholder="Masukkan ${v}...">`;
+        });
+
+        document.getElementById("modalKalkulator").style.display = "block";
+    }
+
+    function prosesHitung() {
+        let nilai = [];
+        rumusAktif.variabel.forEach((v, index) => {
+            let val = parseFloat(document.getElementById(`val${index}`).value);
+            nilai.push(isNaN(val) ? 0 : val);
+        });
+
+        let hasil = 0;
+        const PI = Math.PI;
+
+        // Logika perhitungan berdasarkan ID
+        switch(rumusAktif.id) {
+            case 0: hasil = nilai[0] * nilai[0]; break;
+            case 1: hasil = PI * Math.pow(nilai[0], 2); break;
+            case 2: hasil = PI * Math.pow(nilai[0], 2) * nilai[1]; break;
+            case 3: hasil = 0.5 * nilai[0] * nilai[1]; break;
+            case 4: hasil = 2 * (nilai[0]*nilai[1] + nilai[0]*nilai[2] + nilai[1]*nilai[2]); break;
+            case 5: hasil = nilai[0] * nilai[1] * nilai[2]; break;
+            case 6: hasil = 4 * nilai[0]; break;
+            case 7: hasil = 2 * PI * nilai[0]; break;
+            case 8: hasil = Math.pow(nilai[0], 3); break;
+            case 9: hasil = 6 * Math.pow(nilai[0], 2); break;
+            case 10: hasil = nilai[0] * nilai[1]; break;
+            case 11: hasil = 0.5 * (nilai[0] + nilai[1]) * nilai[2]; break;
+            case 12:
+            case 13: hasil = 0.5 * nilai[0] * nilai[1]; break;
+            case 14: hasil = (1/3) * PI * Math.pow(nilai[0], 2) * nilai[1]; break;
+            case 15: hasil = PI * nilai[0] * (nilai[0] + nilai[1]); break;
+            case 16: hasil = (4/3) * PI * Math.pow(nilai[0], 3); break;
+            case 17: hasil = 4 * PI * Math.pow(nilai[0], 2); break;
+            case 18: hasil = (0.5 * nilai[0] * nilai[1]) * nilai[2]; break; // Perbaikan 0.5
+            case 19: hasil = (1/3) * Math.pow(nilai[0], 2) * nilai[1]; break;
+            case 20: hasil = 2 * (nilai[0] + nilai[1]); break;
+        }
+        
+        // PERBAIKAN: Definisi hasilFormatted agar tidak error saat disimpan ke histori
+        let hasilFormatted = hasil.toLocaleString('id-ID', {maximumFractionDigits: 2});
+        document.getElementById("hasilHitung").innerText = "Hasil: " + hasilFormatted;
+    
+        simpanKeHistori(rumusAktif.nama, hasilFormatted);
+    }
+
+    function tutupModal() { 
+        document.getElementById("modalKalkulator").style.display = "none"; 
+    }
+    
+    function cariRumus() {
+        let input = document.getElementById("searchBar").value.toLowerCase();
+        let hasilFilter = kumpulanRumus.filter(item => item.nama.toLowerCase().includes(input));
+        tampilkanRumus(hasilFilter);
+    }
+
+    // Jalankan saat pertama kali dibuka
+    tampilkanRumus(kumpulanRumus);
+    tampilkanHistori();
+
+    // Tutup modal jika klik di luar area konten
+    window.onclick = function(event) {
+        let modal = document.getElementById("modalKalkulator");
+        if (event.target == modal) tutupModal();
+    }
+</script>
+
+</body>
+</html>
